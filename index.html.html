@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virada de chave: O poder da gratidão</title>
+  
+  <!-- Fonte Inter para leitura acolhedora e moderna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Compilador Babel Standalone em tempo de execução -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Módulos ESM externos via CDN -->
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@18.2.0",
+      "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+      "lucide-react": "https://esm.sh/lucide-react@0.344.0"
+    }
+  }
+  </script>
+
+  <style>
+    /* Animações suaves para transição entre etapas */
+    @keyframes fadeInSlide {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-step {
+      animation: fadeInSlide 0.35s ease-out forwards;
+    }
+    /* Estilização customizada para range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0f766e;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-800 antialiased selection:bg-teal-600 selection:text-white">
+  <div id="root"></div>
+
+  <!-- Sempre usar type="text/babel" e data-type="module" -->
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect, useRef } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { 
+      HeartHandshake, 
+      ArrowRight, 
+      ArrowLeft, 
+      Sparkles, 
+      CheckCircle2, 
+      Copy, 
+      Check, 
+      RotateCcw, 
+      ShieldAlert, 
+      Compass, 
+      CloudRain, 
+      Scale, 
+      BatteryLow, 
+      Flame, 
+      Anchor, 
+      Sun,
+      History,
+      Trash2,
+      Lightbulb,
+      Clock
+    } from 'lucide-react';
+
+    // Persistência segura contra bloqueios de terceiros em iframes
+    const storage = {
+      get: (key, fallback) => {
+        try {
+          const item = localStorage.getItem(key);
+          return item ? JSON.parse(item) : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      set: (key, value) => {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      }
+    };
+
+    // Cópia segura para iframes sem permissão clipboard-write
+    const copyToClipboard = async (text) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.select();
+        const success = document.execCommand("copy");
+        document.body.removeChild(textArea);
+        return success;
+      }
+    };
+
+    // Base de dados profunda com 8 emoções universais
+    const EMOTIONS_DATA = [
+      {
+        id: 'ansiedade',
+        name: 'Ansiedade',
+        subtitle: 'Preocupação excessiva com o amanhã',
+        icon: Clock,
+        color: 'amber',
+        badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
+        activeBorder: 'border-amber-500 bg-amber-50/70',
+        placeholder: 'Ex: Estou preocupado se vou conseguir pagar todas as contas no fim do mês ou se aquela resposta vai dar certo...',
+        questions: [
+          {
+            label: '1. O que está sob o seu controle real hoje (nas próximas 24 horas)?',
+            hint: 'A ansiedade nasce quando tentamos resolver problemas do mês que vem com a energia de hoje.',
+            examples: [
+              'Fazer bem o meu trabalho hoje e organizar minhas prioridades.',
+              'Cuidar da minha saúde, respirar fundo e dar um passo de cada vez.',
+              'Entregar o que não posso controlar e focar apenas na minha parte.'
+            ]
+          },
+          {
+            label: '2. Lembre-se de uma crise passada: qual problema você achou que não sobreviveria, mas já superou?',
+            hint: 'Sua memória emocional precisa de provas concretas de que você já atravessou tempestades antes.',
+            examples: [
+              'Aquela fase difícil no ano passado que parecia sem saída, mas se resolveu.',
+              'Quando achei que não teria recursos suficientes e as portas se abriram no tempo certo.',
+              'Um medo antigo que hoje percebo que não tinha o tamanho que eu imaginava.'
+            ]
+          },
+          {
+            label: '3. Olhe ao seu redor agora: quais 3 recursos ou bênçãos já estão garantidos no seu presente?',
+            hint: 'Traz o foco da escassez futura para a provisão atual.',
+            examples: [
+              'Tenho saúde para trabalhar, um teto para descansar e pessoas que torcem por mim.',
+              'Tenho inteligência, experiência acumulada e capacidade de aprender coisas novas.',
+              'Tenho paz na consciência, alimento na mesa e a oportunidade de um novo dia.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Apesar da incerteza sobre o futuro, hoje eu escolho ser grato(a) porque...',
+        microRitual: {
+          title: 'Âncora do Presente (2 Minutos)',
+          steps: [
+            'Inspire profundamente pelo nariz contando até 4, segure por 4 segundos e solte lentamente pela boca em 6 segundos (repita 3 vezes).',
+            'Olhe para o ambiente onde você está e nomeie em voz baixa 3 coisas boas que você já possui hoje.',
+            'Declare em voz alta: "O amanhã ainda não chegou; hoje eu tenho tudo o que preciso para dar o próximo passo."'
+          ]
+        }
+      },
+      {
+        id: 'frustracao',
+        name: 'Frustração',
+        subtitle: 'Planos interrompidos ou expectativas quebradas',
+        icon: Compass,
+        color: 'orange',
+        badgeBg: 'bg-orange-100 text-orange-800 border-orange-200',
+        activeBorder: 'border-orange-500 bg-orange-50/70',
+        placeholder: 'Ex: Me dediquei muito a um projeto/relacionamento, mas as coisas não saíram como eu planejei...',
+        questions: [
+          {
+            label: '1. Se essa porta fechada for, na verdade, um livramento ou proteção, do que ela pode estar te poupando?',
+            hint: 'Muitas vezes não enxergamos os riscos ou desgastes que existiriam se o plano original tivesse dado certo.',
+            examples: [
+              'Pode estar me poupando de uma parceria ou ambiente que não valorizaria meus princípios.',
+              'Talvez eu ainda não estivesse preparado(a) para sustentar o peso daquela conquista agora.',
+              'Está me forçando a recalcular a rota para algo muito mais sólido lá na frente.'
+            ]
+          },
+          {
+            label: '2. Qual habilidade, lição ou maturidade você ganhou mesmo sem ter obtido o resultado esperado?',
+            hint: 'O esforço dedicado nunca é perdido; ele constrói sua estrutura interna.',
+            examples: [
+              'Aprendi a ter mais discernimento, paciência e preparo técnico.',
+              'Descobri quem realmente caminha ao meu lado nos momentos de dificuldade.',
+              'Percebi que sou mais resiliente do que imaginava e não desisto fácil.'
+            ]
+          },
+          {
+            label: '3. O que continua intacto na sua vida apesar dessa frustração?',
+            hint: 'Um revés em uma área não anula o valor das outras áreas da sua vida.',
+            examples: [
+              'Meus valores, minha integridade e minha vontade de recomeçar continuam intactos.',
+              'Minha família, minha saúde e minha capacidade de criar novas oportunidades.',
+              'O propósito maior da minha vida não depende de uma única tentativa.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Mesmo não saindo como eu planejei, sou grato(a) por essa situação porque...',
+        microRitual: {
+          title: 'Protocolo de Redirecionamento (2 Minutos)',
+          steps: [
+            'Feche a mão com força simbolizando o plano que você estava tentando segurar a todo custo.',
+            'Abra lentamente a palma da mão sobre a mesa ou joelho, simbolizando que você solta o controle rígido.',
+            'Escreva ou diga uma única ação simples que você pode fazer hoje em uma nova direção.'
+          ]
+        }
+      },
+      {
+        id: 'inveja',
+        name: 'Inveja / Comparação',
+        subtitle: 'Sensação de ficar para trás ao olhar o outro',
+        icon: Scale,
+        color: 'purple',
+        badgeBg: 'bg-purple-100 text-purple-800 border-purple-200',
+        activeBorder: 'border-purple-500 bg-purple-50/70',
+        placeholder: 'Ex: Vejo pessoas conquistando coisas que eu queria muito e sinto um aperto de injustiça ou inferioridade...',
+        questions: [
+          {
+            label: '1. Você está comparando os seus bastidores reais com o "palco editado" da outra pessoa?',
+            hint: 'Ninguém publica as madrugadas difíceis, as renúncias ocultas ou as dores que acompanham cada conquista.',
+            examples: [
+              'Sim, estou olhando apenas o resultado visível sem saber o preço real que ela pagou.',
+              'Cada pessoa tem um tempo de colheita e uma história de vida completamente diferente da minha.',
+              'O sucesso do outro não diminui o espaço ou as oportunidades reservadas para mim.'
+            ]
+          },
+          {
+            label: '2. O que você possui hoje na sua vida que outras pessoas dariam tudo para ter?',
+            hint: 'A comparação cega nossos olhos para os tesouros que já moram dentro da nossa casa.',
+            examples: [
+              'Paz ao deitar a cabeça no travesseiro e relações verdadeiras.',
+              'Saúde, liberdade, pessoas que me amam pelo que sou e não pelo que tenho.',
+              'Conquistas que há 3 anos eram apenas um sonho distante para mim.'
+            ]
+          },
+          {
+            label: '3. Como você pode transformar essa admiração/incômodo em combustível para cuidar melhor do seu próprio jardim?',
+            hint: 'A grama do vizinho só parece mais verde quando esquecemos de regar a nossa.',
+            examples: [
+              'Vou reduzir o tempo nas redes sociais hoje e dedicar 30 minutos a um projeto meu.',
+              'Vou usar esse exemplo como prova de que é possível alcançar, mantendo meu próprio ritmo.',
+              'Vou celebrar minhas pequenas vitórias diárias com mais reconhecimento.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Deixo de lado a comparação e agradeço profundamente pela minha própria jornada, especialmente por...',
+        microRitual: {
+          title: 'Exercício de Contentamento Ativo (2 Minutos)',
+          steps: [
+            'Silencie notificações ou feche redes sociais pelos próximos 60 minutos.',
+            'Envie uma mensagem sincera de encorajamento ou agradecimento para alguém hoje (isso quebra imediatamente o ciclo da escassez).',
+            'Coloque a mão no peito e reconheça 2 conquistas pessoais que você já construiu até aqui.'
+          ]
+        }
+      },
+      {
+        id: 'medo',
+        name: 'Medo / Insegurança',
+        subtitle: 'Paralisia diante de riscos ou desafios',
+        icon: ShieldAlert,
+        color: 'blue',
+        badgeBg: 'bg-blue-100 text-blue-800 border-blue-200',
+        activeBorder: 'border-blue-500 bg-blue-50/70',
+        placeholder: 'Ex: Tenho medo de dar esse passo, errar, ser julgado ou perder o pouco que já conquistei...',
+        questions: [
+          {
+            label: '1. Qual é o pior cenário realista se você der esse passo — e como você se recuperaria dele?',
+            hint: 'O medo cresce no escuro. Quando trazemos o pior cenário para a luz, percebemos que ele é administrável.',
+            examples: [
+              'O pior seria ouvir um "não" ou ter que recomeçar, e eu já sei que tenho força para me reerguer.',
+              'Mesmo que não dê certo de primeira, não vou perder quem eu sou nem o apoio de quem me ama.',
+              'O custo de ficar paralisado pelo medo é maior do que o risco de tentar com sabedoria.'
+            ]
+          },
+          {
+            label: '2. Quais forças, talentos ou apoios você tem hoje que não tinha no passado?',
+            hint: 'Você não vai entrar nesse desafio de mãos vazias.',
+            examples: [
+              'Tenho mais experiência, maturidade emocional e discernimento do que há alguns anos.',
+              'Posso contar com conselhos de pessoas sábias e com a minha fé/força interior.',
+              'Sei pedir ajuda quando preciso e tenho capacidade de me adaptar.'
+            ]
+          },
+          {
+            label: '3. Pelo que você pode agradecer ANTES mesmo de o desafio ser vencido?',
+            hint: 'A gratidão antecipada muda a postura interna de vítima do medo para protagonista corajoso.',
+            examples: [
+              'Sou grato(a) pela oportunidade de crescer e sair da minha zona de conforto.',
+              'Agradeço porque não estou sozinho(a) e porque cada passo traz clareza.',
+              'Sou grato(a) pela coragem que está sendo forjada em mim neste exato momento.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Escolho caminhar com coragem em vez de medo, agradecendo desde já por...',
+        microRitual: {
+          title: 'Postura de Coragem e Paz (2 Minutos)',
+          steps: [
+            'Endireite a coluna, abra os ombros e apoie os dois pés firmemente no chão (a fisiologia envia sinal de segurança ao cérebro).',
+            'Divida o desafio gigante em uma única micro-tarefa de 5 minutos.',
+            'Agradeça em silêncio pela força disponível para fazer apenas essa primeira micro-tarefa.'
+          ]
+        }
+      },
+      {
+        id: 'magoa',
+        name: 'Mágoa / Ressentimento',
+        subtitle: 'Ferida causada por palavras ou atitudes de alguém',
+        icon: HeartHandshake,
+        color: 'rose',
+        badgeBg: 'bg-rose-100 text-rose-800 border-rose-200',
+        activeBorder: 'border-rose-500 bg-rose-50/70',
+        placeholder: 'Ex: Alguém próximo me decepcionou, foi injusto comigo ou não reconheceu o que fiz...',
+        questions: [
+          {
+            label: '1. Continuar carregando esse peso emocional está punindo a outra pessoa ou drenando a sua própria paz?',
+            hint: 'Guardar mágoa é como segurar uma brasa quente esperando que o outro se queime.',
+            examples: [
+              'Está drenando apenas a minha energia, meu sono e a minha alegria diária.',
+              'Eu mereço viver leve e não ser refém do erro ou da limitação emocional do outro.',
+              'Soltar o ressentimento não significa concordar com o erro, mas decidir não adoecer por causa dele.'
+            ]
+          },
+          {
+            label: '2. O que essa experiência te ensinou sobre limites saudáveis e maturidade nos relacionamentos?',
+            hint: 'Toda decepção revela expectativas que precisavam ser ajustadas.',
+            examples: [
+              'Aprendi a comunicar melhor meus limites e a não esperar perfeição de pessoas falhas.',
+              'Entendi que minha paz interior não pode ser terceirizada nas mãos de ninguém.',
+              'Aprendi a valorizar ainda mais as pessoas leais e gentis que estão na minha vida.'
+            ]
+          },
+          {
+            label: '3. Quem são as pessoas boas na sua vida hoje pelas quais você pode agradecer agora?',
+            hint: 'Desvie o holofote de quem te feriu para quem te edifica.',
+            examples: [
+              'Sou grato(a) pelos amigos e familiares que me acolhem e me respeitam.',
+              'Agradeço por ter um coração capaz de amar, perdoar e recomeçar sem amargura.',
+              'Sou grato(a) pela paz que volta ao meu coração quando escolho liberar perdão.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Eu escolho liberar esse peso para proteger minha paz, agradecendo hoje por...',
+        microRitual: {
+          title: 'Liberação de Peso Emocional (2 Minutos)',
+          steps: [
+            'Respire fundo e, ao soltar o ar, relaxe intencionalmente a mandíbula, o pescoço e os ombros.',
+            'Reconheça: "O que fizeram não define o meu valor. Eu escolho a minha paz acima da razão."',
+            'Lembre-se de alguém que te faz bem e sinta gratidão genuína por essa presença na sua vida.'
+          ]
+        }
+      },
+      {
+        id: 'cansaco',
+        name: 'Cansaço / Sobrecarga',
+        subtitle: 'Exaustão física, mental ou emocional',
+        icon: BatteryLow,
+        color: 'teal',
+        badgeBg: 'bg-teal-100 text-teal-800 border-teal-200',
+        activeBorder: 'border-teal-500 bg-teal-50/70',
+        placeholder: 'Ex: Sinto que estou carregando responsabilidades demais, sem tempo para mim e exausto(a)...',
+        questions: [
+          {
+            label: '1. Quais 3 coisas você já realizou hoje ou nesta semana que você costuma ignorar?',
+            hint: 'Pessoas cansadas só olham para o que falta fazer e esquecem de honrar o que já entregaram.',
+            examples: [
+              'Cumpri minhas obrigações mesmo estando cansado(a) e cuidei de quem depende de mim.',
+              'Resolvi problemas difíceis, mantive a postura e não abandonei meus compromissos.',
+              'Cheguei até aqui superando dias exigentes com dignidade.'
+            ]
+          },
+          {
+            label: '2. O que você pode delegar, adiar ou simplesmente dizer "não" hoje sem culpa?',
+            hint: 'Descansar não é preguiça; é manutenção necessária para continuar de pé.',
+            examples: [
+              'Posso deixar tarefas não urgentes para amanhã e dormir 30 minutos mais cedo hoje.',
+              'Não preciso abraçar problemas que não são minha responsabilidade direta.',
+              'Vou me permitir uma pausa real de 15 minutos sem telas ou cobranças.'
+            ]
+          },
+          {
+            label: '3. Pelo que você é grato(a) no seu corpo e na sua rotina, mesmo em meio ao cansaço?',
+            hint: 'Reconhecer o suporte do próprio corpo e do lar renova as forças.',
+            examples: [
+              'Sou grato(a) pelo meu corpo que me sustenta todos os dias e pela cama que me espera à noite.',
+              'Agradeço por ter trabalho, saúde e oportunidades, mesmo quando a rotina aperta.',
+              'Sou grato(a) pelo fôlego de vida e pela chance de renovar minhas energias hoje.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Honro meus limites hoje e agradeço pelo caminho percorrido, especialmente por...',
+        microRitual: {
+          title: 'Descompressão de 120 Segundos',
+          steps: [
+            'Beba um copo de água devagar, prestando atenção apenas na temperatura e na sensação de hidratação.',
+            'Feche os olhos por 60 segundos longe de qualquer tela.',
+            'Diga a si mesmo: "Eu fiz o meu melhor hoje. Agora eu me permito descansar em paz."'
+          ]
+        }
+      },
+      {
+        id: 'tristeza',
+        name: 'Tristeza / Desânimo',
+        subtitle: 'Falta de energia vital ou sentimento de vazio',
+        icon: CloudRain,
+        color: 'indigo',
+        badgeBg: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        activeBorder: 'border-indigo-500 bg-indigo-50/70',
+        placeholder: 'Ex: Hoje acordei sem ânimo, com o coração apertado e pouca vontade de fazer as coisas...',
+        questions: [
+          {
+            label: '1. Sem precisar "fingir alegria", qual pequeno detalhe simples hoje ainda traz algum conforto?',
+            hint: 'Nos dias nublados, não procuramos fogos de artifício; procuramos pequenas velas acesas.',
+            examples: [
+              'Um café quente, um banho relaxante ou o silêncio tranquilo do meu quarto.',
+              'O carinho de um familiar, de um amigo ou até de um animal de estimação.',
+              'Saber que dias difíceis são passageiros como nuvens e não permanentes.'
+            ]
+          },
+          {
+            label: '2. Qual foi uma situação no passado em que a tristeza deu lugar a um novo tempo de alegria?',
+            hint: 'A tristeza nos faz acreditar que "sempre será assim", mas a história prova o contrário.',
+            examples: [
+              'Depois de um período difícil no passado, surgiram novas amizades e motivos para sorrir.',
+              'Já atravessei outros vales emocionais e saí deles com mais sensibilidade e sabedoria.',
+              'O choro pode durar uma noite, mas a alegria sempre encontra um caminho para voltar.'
+            ]
+          },
+          {
+            label: '3. Qual pequeno ato de cuidado você pode oferecer a si mesmo(a) nas próximas horas?',
+            hint: 'Trate a si mesmo com a mesma compaixão com que você trataria um amigo querido.',
+            examples: [
+              'Vou tomar um pouco de sol, fazer uma caminhada leve ou ouvir uma música que me traz paz.',
+              'Vou conversar com alguém de confiança em vez de me isolar completamente.',
+              'Vou agradecer por estar vivo(a) e dar um passo gentil de cada vez hoje.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Acolho meu momento com gentileza e agradeço pelos pequenos pontos de luz hoje, como...',
+        microRitual: {
+          title: 'Acolhimento e Luz (2 Minutos)',
+          steps: [
+            'Abra uma janela ou vá até um local iluminado e respire ar fresco profundamente.',
+            'Lembre-se de 1 pessoa ou propósito pelo qual vale a pena continuar caminhando.',
+            'Agradeça por não precisar resolver a vida inteira hoje — apenas atravessar este dia com gentileza.'
+          ]
+        }
+      },
+      {
+        id: 'culpa',
+        name: 'Culpa / Arrependimento',
+        subtitle: 'Peso por erros ou decisões do passado',
+        icon: Anchor,
+        color: 'emerald',
+        badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        activeBorder: 'border-emerald-500 bg-emerald-50/70',
+        placeholder: 'Ex: Fico remoendo algo que eu disse ou fiz no passado e gostaria de poder voltar atrás...',
+        questions: [
+          {
+            label: '1. Você está julgando uma decisão do passado com a consciência e maturidade que você só adquiriu hoje?',
+            hint: 'Naquele momento, você agiu com o nível de clareza que tinha naquela época.',
+            examples: [
+              'Sim, hoje eu faria diferente justamente porque aprendi com aquela experiência.',
+              'O fato de eu sentir arrependimento prova que minha consciência amadureceu.',
+              'Não posso mudar o capítulo anterior, mas tenho a caneta na mão para escrever o próximo.'
+            ]
+          },
+          {
+            label: '2. Existe alguma reparação prática possível hoje — ou o melhor caminho agora é o autoperdão?',
+            hint: 'A culpa saudável gera reparação; a culpa tóxica apenas paralisa.',
+            examples: [
+              'Posso pedir desculpas sinceras ou corrigir a rota daqui para frente.',
+              'Não há mais o que ser feito no passado; a atitude mais nobre hoje é aceitar o perdão e seguir.',
+              'Vou transformar esse aprendizado em atitudes melhores com as pessoas ao meu redor hoje.'
+            ]
+          },
+          {
+            label: '3. Pelo que você é grato(a) nesta nova oportunidade de recomeçar hoje?',
+            hint: 'Cada novo dia é uma página em branco.',
+            examples: [
+              'Sou grato(a) pela graça de poder recomeçar e fazer diferente hoje.',
+              'Agradeço pela sabedoria que nasceu até mesmo das minhas falhas.',
+              'Sou grato(a) por não ser definido(a) pelos meus erros, mas pelo meu compromisso de evoluir.'
+            ]
+          }
+        ],
+        gratitudeStarter: 'Deixo o passado no passado, recebo a lição e agradeço pela chance de recomeçar hoje porque...',
+        microRitual: {
+          title: 'Ritual da Página Nova (2 Minutos)',
+          steps: [
+            'Faça uma respiração profunda e diga em voz baixa: "Eu aceito o aprendizado e libero a autocondenação."',
+            'Defina uma atitude construtiva (um gesto de bondade, honestidade ou cuidado) para praticar ainda hoje.',
+            'Agradeça pela oportunidade de viver um novo dia com consciência renovada.'
+          ]
+        }
+      }
+    ];
+
+    function App() {
+      const containerRef = useRef(null);
+
+      // Estados principais do fluxo
+      const [step, setStep] = useState(1); // 1: Emoção & Desabafo | 2: Filtro Profundo | 3: Ponte da Gratidão | 4: Card de Renovação
+      const [selectedEmotionId, setSelectedEmotionId] = useState('ansiedade');
+      const [initialIntensity, setInitialIntensity] = useState(7);
+      const [ventText, setVentText] = useState('');
+      const [answers, setAnswers] = useState(['', '', '']);
+      const [gratitudeStatement, setGratitudeStatement] = useState('');
+      const [finalIntensity, setFinalIntensity] = useState(3);
+      const [copied, setCopied] = useState(false);
+      const [showHistory, setShowHistory] = useState(false);
+      const [history, setHistory] = useState(() => storage.get('virada_de_chave_history_v1', []));
+
+      const currentEmotion = EMOTIONS_DATA.find(e => e.id === selectedEmotionId) || EMOTIONS_DATA[0];
+
+      // Notifica altura dinâmica ao iframe pai (quando suportado pela plataforma)
+      useEffect(() => {
+        if (!containerRef.current) return;
+        const observer = new ResizeObserver(() => {
+          const height = document.documentElement.scrollHeight;
+          window.parent.postMessage({ type: 'resize', height }, '*');
+        });
+        observer.observe(containerRef.current);
+        return () => observer.disconnect();
+      }, [step, showHistory, answers, gratitudeStatement]);
+
+      // Selecionar nova emoção reseta respostas específicas mantendo fluidez
+      const handleSelectEmotion = (id) => {
+        setSelectedEmotionId(id);
+        setAnswers(['', '', '']);
+        const emotionObj = EMOTIONS_DATA.find(e => e.id === id);
+        setGratitudeStatement(emotionObj ? emotionObj.gratitudeStarter + ' ' : '');
+      };
+
+      // Atualiza resposta de uma das 3 perguntas profundas
+      const handleAnswerChange = (index, value) => {
+        const updated = [...answers];
+        updated[index] = value;
+        setAnswers(updated);
+      };
+
+      // Insere exemplo clicável na pergunta correspondente
+      const handleApplyExample = (index, exampleText) => {
+        const updated = [...answers];
+        updated[index] = exampleText;
+        setAnswers(updated);
+      };
+
+      // Avança para o passo 3 preenchendo starter se vazio
+      const goToStep3 = () => {
+        if (!gratitudeStatement.trim()) {
+          setGratitudeStatement(currentEmotion.gratitudeStarter + ' ');
+        }
+        // Sugere intensidade final proporcionalmente menor como ponto de partida
+        setFinalIntensity(Math.max(1, Math.min(initialIntensity - 3, 4)));
+        setStep(3);
+      };
+
+      // Finaliza exercício e salva no histórico local
+      const handleCompleteExercise = () => {
+        const newEntry = {
+          id: Date.now(),
+          date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+          emotionName: currentEmotion.name,
+          initialIntensity,
+          finalIntensity,
+          ventText: ventText.trim() || 'Reflexão silenciosa',
+          gratitudeStatement: gratitudeStatement.trim(),
+          keyInsight: answers.find(a => a.trim().length > 0) || 'Foco redirecionado para o presente.'
+        };
+        const updatedHistory = [newEntry, ...history].slice(0, 15);
+        setHistory(updatedHistory);
+        storage.set('virada_de_chave_history_v1', updatedHistory);
+        setStep(4);
+      };
+
+      // Reinicia para nova prática
+      const handleReset = () => {
+        setVentText('');
+        setAnswers(['', '', '']);
+        setGratitudeStatement(currentEmotion.gratitudeStarter + ' ');
+        setInitialIntensity(7);
+        setFinalIntensity(3);
+        setCopied(false);
+        setStep(1);
+      };
+
+      // Limpa histórico
+      const handleClearHistory = () => {
+        setHistory([]);
+        storage.set('virada_de_chave_history_v1', []);
+      };
+
+      // Formata resumo para copiar/compartilhar
+      const getFormattedSummary = () => {
+        const reliefDrop = Math.max(0, initialIntensity - finalIntensity);
+        return [
+          `✨ *VIRADA DE CHAVE: O PODER DA GRATIDÃO*`,
+          `📌 *Emoção trabalhada:* ${currentEmotion.name}`,
+          `📉 *Peso emocional:* ${initialIntensity}/10 ➔ ${finalIntensity}/10 (${reliefDrop > 0 ? `-${reliefDrop} pontos de alívio` : 'Mente alinhada'})`,
+          ``,
+          `💭 *O que pesava:* ${ventText.trim() || 'Situação entregue e ressignificada'}`,
+          `💡 *Nova perspectiva:* ${answers.filter(a => a.trim()).join(' | ') || 'Foco no que está sob meu controle hoje.'}`,
+          `🌿 *Minha Gratidão Hoje:* "${gratitudeStatement.trim()}"`,
+          ``,
+          `⚡ *Micro-Passo Prático:* ${currentEmotion.microRitual.title}`
+        ].join('\n');
+      };
+
+      const handleCopySummary = async () => {
+        const ok = await copyToClipboard(getFormattedSummary());
+        if (ok) {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 3000);
+        }
+      };
+
+      const reliefPercentage = Math.max(0, Math.round(((initialIntensity - finalIntensity) / Math.max(1, initialIntensity)) * 100));
+
+      return (
+        <div ref={containerRef} className="w-full max-w-3xl mx-auto p-3 sm:p-6">
+          {/* Cabeçalho Principal */}
+          <header className="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 sm:p-6 mb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <Sun className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full mb-1">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Guia Prático de Ressignificação
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                    Virada de chave: O poder da gratidão
+                  </h1>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Transforme emoções difíceis em clareza, propósito e gratidão real — sem positividade tóxica.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowHistory(!showHistory)}
+                className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium border border-stone-200 bg-stone-50 hover:bg-stone-100 text-slate-700 transition-colors cursor-pointer"
+              >
+                <History className="w-4 h-4 text-teal-700" />
+                <span>Meu Diário ({history.length})</span>
+              </button>
+            </div>
+
+            {/* Barra de Progresso dos 4 Passos */}
+            {!showHistory && (
+              <div className="mt-6 pt-5 border-t border-stone-100">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                  <span className={step >= 1 ? 'text-teal-700' : ''}>1. Acolher</span>
+                  <span className={step >= 2 ? 'text-teal-700' : ''}>2. Ressignificar</span>
+                  <span className={step >= 3 ? 'text-teal-700' : ''}>3. Agradecer</span>
+                  <span className={step >= 4 ? 'text-teal-700' : ''}>4. Plano de Paz</span>
+                </div>
+                <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-teal-600 rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${(step / 4) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </header>
+
+          {/* Painel de Histórico (Meu Diário de Vitórias) */}
+          {showHistory ? (
+            <section className="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 sm:p-6 animate-step">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Meu Histórico de Viradas de Chave</h2>
+                  <p className="text-sm text-slate-500">Registros salvos apenas no seu navegador para fortalecer sua memória de superação.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {history.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearHistory}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Limpar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowHistory(false)}
+                    className="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-teal-700 text-white hover:bg-teal-800 transition-colors cursor-pointer"
+                  >
+                    Voltar ao Guia
+                  </button>
+                </div>
+              </div>
+
+              {history.length === 0 ? (
+                <div className="text-center py-10 px-4 bg-stone-50 rounded-xl border border-dashed border-stone-300">
+                  <Sparkles className="w-8 h-8 text-teal-600 mx-auto mb-2 opacity-80" />
+                  <p className="text-slate-700 font-medium">Nenhuma virada de chave registrada ainda.</p>
+                  <p className="text-sm text-slate-500 mt-1">Conclua sua primeira prática para guardar seu resumo aqui.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {history.map((item) => (
+                    <div key={item.id} className="p-4 rounded-xl border border-stone-200 bg-stone-50/60">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">
+                          {item.emotionName}
+                        </span>
+                        <div className="flex items-center gap-3 text-xs text-slate-500">
+                          <span>Peso: <strong>{item.initialIntensity}/10</strong> ➔ <strong className="text-teal-700">{item.finalIntensity}/10</strong></span>
+                          <span>{item.date}</span>
+                        </div>
+                      </div>
+                      <p className="text-sm text-slate-800 font-medium">"{item.gratitudeStatement}"</p>
+                      <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">Insight: {item.keyInsight}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              {/* PASSO 1: ACOLHIMENTO E MAPEAMENTO */}
+              {step === 1 && (
+                <section className="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 sm:p-7 space-y-6 animate-step">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-teal-700">Passo 1 de 4 • Diagnóstico Honesto</span>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                      O que está pesando no seu coração ou mente agora?
+                    </h2>
+                    <p className="text-sm text-slate-600 mt-1">
+                      A gratidão verdadeira não ignora a dor; ela começa dando nome exato ao que você está sentindo.
+                    </p>
+                  </div>
+
+                  {/* Grid de 8 Emoções */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {EMOTIONS_DATA.map((emotion) => {
+                      const IconComponent = emotion.icon;
+                      const isSelected = selectedEmotionId === emotion.id;
+                      return (
+                        <button
+                          key={emotion.id}
+                          type="button"
+                          onClick={() => handleSelectEmotion(emotion.id)}
+                          className={`text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 cursor-pointer ${
+                            isSelected 
+                              ? `${emotion.activeBorder} shadow-sm` 
+                              : 'border-stone-200/90 hover:border-stone-300 bg-white'
+                          }`}
+                        >
+                          <div className={`p-2 rounded-lg border shrink-0 mt-0.5 ${emotion.badgeBg}`}>
+                            <IconComponent className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                              {emotion.name}
+                              {isSelected && <CheckCircle2 className="w-4 h-4 text-teal-700" />}
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{emotion.subtitle}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Medidor de Intensidade Inicial */}
+                  <div className="bg-stone-50 p-4 sm:p-5 rounded-xl border border-stone-200/80">
+                    <div className="flex items-center justify-between mb-2">
+                      <label htmlFor="initial-intensity" className="text-sm font-semibold text-slate-800">
+                        Qual a intensidade desse peso agora?
+                      </label>
+                      <span className="px-3 py-1 rounded-full text-sm font-bold bg-slate-800 text-white">
+                        {initialIntensity} / 10
+                      </span>
+                    </div>
+                    <input
+                      id="initial-intensity"
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={initialIntensity}
+                      onChange={(e) => setInitialIntensity(Number(e.target.value))}
+                      className="w-full bg-stone-200 accent-teal-700 my-2"
+                    />
+                    <div className="flex justify-between text-xs text-slate-500 font-medium">
+                      <span>1 - Incômodo leve</span>
+                      <span>5 - Moderado</span>
+                      <span>10 - Muito intenso</span>
+                    </div>
+                  </div>
+
+                  {/* Desabafo Curto */}
+                  <div>
+                    <label htmlFor="vent-text" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Em 1 ou 2 frases, o que aconteceu ou o que disparou essa emoção? <span className="text-slate-400 font-normal">(Opcional, mas recomendado)</span>
+                    </label>
+                    <textarea
+                      id="vent-text"
+                      rows="3"
+                      value={ventText}
+                      onChange={(e) => setVentText(e.target.value)}
+                      placeholder={currentEmotion.placeholder}
+                      className="w-full rounded-xl border border-stone-300 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition-all"
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer"
+                    >
+                      <span>Iniciar Ressignificação Profunda</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* PASSO 2: O FILTRO DA REALIDADE (3 PERGUNTAS PROFUNDAS) */}
+              {step === 2 && (
+                <section className="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 sm:p-7 space-y-6 animate-step">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stone-100">
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-teal-700">Passo 2 de 4 • O Filtro da Verdade</span>
+                      <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                        Desconstruindo a visão de túnel ({currentEmotion.name})
+                      </h2>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${currentEmotion.badgeBg}`}>
+                      Peso atual: {initialIntensity}/10
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-slate-600 bg-teal-50/70 border border-teal-100 p-3.5 rounded-xl">
+                    Responda com sinceridade às 3 perguntas abaixo. Se estiver difícil pensar agora, <strong>clique em uma das sugestões</strong> abaixo de cada pergunta para destravar sua mente.
+                  </p>
+
+                  <div className="space-y-6">
+                    {currentEmotion.questions.map((q, idx) => (
+                      <div key={idx} className="p-4 sm:p-5 rounded-xl bg-stone-50/80 border border-stone-200/80 space-y-3">
+                        <div>
+                          <label className="block text-sm sm:text-base font-bold text-slate-900">
+                            {q.label}
+                          </label>
+                          <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                            <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            <span>{q.hint}</span>
+                          </p>
+                        </div>
+
+                        <textarea
+                          rows="2"
+                          value={answers[idx]}
+                          onChange={(e) => handleAnswerChange(idx, e.target.value)}
+                          placeholder="Escreva sua reflexão aqui ou escolha um gatilho abaixo..."
+                          className="w-full rounded-xl border border-stone-300 bg-white p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition-all"
+                        />
+
+                        {/* Exemplos clicáveis para destravar */}
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            Sugestões para destravar (clique para usar):
+                          </span>
+                          <div className="flex flex-col gap-1.5">
+                            {q.examples.map((ex, exIdx) => (
+                              <button
+                                key={exIdx}
+                                type="button"
+                                onClick={() => handleApplyExample(idx, ex)}
+                                className="text-left text-xs p-2.5 rounded-lg bg-white hover:bg-teal-50 text-slate-700 hover:text-teal-900 border border-stone-200 hover:border-teal-300 transition-colors cursor-pointer"
+                              >
+                                + "{ex}"
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Voltar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={goToStep3}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer"
+                    >
+                      <span>Construir Minha Gratidão</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* PASSO 3: A PONTE DA GRATIDÃO INTENCIONAL */}
+              {step === 3 && (
+                <section className="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 sm:p-7 space-y-6 animate-step">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-teal-700">Passo 3 de 4 • A Virada de Chave</span>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                      Sua Declaração de Gratidão Intencional
+                    </h2>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Agora que você olhou para a situação com mais clareza, complete a frase abaixo transformando o peso em gratidão consciente.
+                    </p>
+                  </div>
+
+                  {/* Resumo rápido dos insights anteriores para inspirar */}
+                  {answers.some(a => a.trim().length > 0) && (
+                    <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 space-y-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        O que você acabou de descobrir:
+                      </span>
+                      <ul className="text-xs sm:text-sm text-slate-700 space-y-1 list-disc list-inside">
+                        {answers.filter(a => a.trim()).map((ans, i) => (
+                          <li key={i}>{ans}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="gratitude-statement" className="block text-sm font-bold text-slate-800 mb-2">
+                      Complete sua declaração com verdade:
+                    </label>
+                    <textarea
+                      id="gratitude-statement"
+                      rows="4"
+                      value={gratitudeStatement}
+                      onChange={(e) => setGratitudeStatement(e.target.value)}
+                      className="w-full rounded-xl border-2 border-teal-600/40 bg-teal-50/20 p-4 text-base text-slate-900 font-medium focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition-all"
+                    />
+                  </div>
+
+                  {/* Reavaliação do Termômetro Emocional */}
+                  <div className="bg-stone-50 p-4 sm:p-5 rounded-xl border border-stone-200/80">
+                    <div className="flex items-center justify-between mb-2">
+                      <label htmlFor="final-intensity" className="text-sm font-semibold text-slate-800">
+                        Como está o peso daquela emoção agora após essa reflexão?
+                      </label>
+                      <span className="px-3 py-1 rounded-full text-sm font-bold bg-teal-700 text-white">
+                        {finalIntensity} / 10
+                      </span>
+                    </div>
+                    <input
+                      id="final-intensity"
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={finalIntensity}
+                      onChange={(e) => setFinalIntensity(Number(e.target.value))}
+                      className="w-full bg-stone-200 accent-teal-700 my-2"
+                    />
+                    <div className="flex justify-between text-xs text-slate-500 font-medium">
+                      <span>1 - Coração em paz</span>
+                      <span>5 - Mais leve</span>
+                      <span>10 - Ainda muito pesado</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Revisar Perguntas</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCompleteExercise}
+                      disabled={gratitudeStatement.trim().length < 10}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span>Gerar Meu Card de Renovação</span>
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* PASSO 4: ENTREGA DE ALTO VALOR (CARD DE RENOVAÇÃO + PLANO DE AÇÃO) */}
+              {step === 4 && (
+                <section className="space-y-5 animate-step">
+                  {/* Card Principal de Resultado */}
+                  <div className="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                    <div className="bg-gradient-to-r from-teal-800 to-teal-700 p-5 sm:p-7 text-white">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-white backdrop-blur-sm">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Virada de Chave Concluída
+                        </span>
+                        <span className="text-xs text-teal-100 font-medium">
+                          Emoção: {currentEmotion.name}
+                        </span>
+                      </div>
+                      <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                        Sua Nova Postura Mental
+                      </h2>
+                      <p className="text-teal-100 text-sm mt-1">
+                        Você tirou a emoção do piloto automático e assumiu o governo dos seus pensamentos.
+                      </p>
+                    </div>
+
+                    <div className="p-5 sm:p-7 space-y-6">
+                      {/* Comparativo Visual de Alívio Emocional */}
+                      <div className="bg-stone-50 rounded-xl p-4 sm:p-5 border border-stone-200/80">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                          <span className="text-sm font-bold text-slate-800">Termômetro de Alívio Emocional</span>
+                          {initialIntensity > finalIntensity ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 bg-teal-100 px-2.5 py-1 rounded-full">
+                              Redução de {reliefPercentage}% na sobrecarga emocional
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">
+                              Processo iniciado — pratique o micro-passo abaixo
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Barras Comparativas Nativas */}
+                        <div className="space-y-3">
+                          <div>
+                            <div className="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+                              <span>Antes da reflexão</span>
+                              <span>{initialIntensity} / 10</span>
+                            </div>
+                            <div className="w-full h-3 bg-stone-200 rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-slate-400 rounded-full transition-all duration-700"
+                                style={{ width: `${initialIntensity * 10}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between text-xs font-semibold text-teal-800 mb-1">
+                              <span>Agora (Após gratidão intencional)</span>
+                              <span>{finalIntensity} / 10</span>
+                            </div>
+                            <div className="w-full h-3 bg-teal-100 rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-teal-600 rounded-full transition-all duration-700"
+                                style={{ width: `${finalIntensity * 10}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Declaração em Destaque */}
+                      <div className="p-5 rounded-xl bg-teal-50/70 border-l-4 border-teal-600 space-y-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-teal-800">
+                          Minha Declaração de Gratidão Hoje:
+                        </span>
+                        <p className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
+                          "{gratitudeStatement.trim()}"
+                        </p>
+                      </div>
+
+                      {/* Micro-Ritual Prático de 2 Minutos */}
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 space-y-3">
+                        <div className="flex items-center gap-2 text-amber-900 font-bold text-base">
+                          <Flame className="w-5 h-5 text-amber-600 shrink-0" />
+                          <h3>{currentEmotion.microRitual.title}</h3>
+                        </div>
+                        <p className="text-xs text-amber-800">
+                          Para selar essa mudança no seu corpo e não voltar ao padrão antigo hoje, execute estes 3 passos simples agora:
+                        </p>
+                        <ol className="space-y-2.5 pt-1">
+                          {currentEmotion.microRitual.steps.map((ritualStep, idx) => (
+                            <li key={idx} className="flex items-start gap-3 text-sm text-slate-800">
+                              <span className="w-6 h-6 rounded-full bg-amber-200/80 text-amber-900 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                {idx + 1}
+                              </span>
+                              <span className="leading-relaxed">{ritualStep}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+
+                      {/* Botões de Ação */}
+                      <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={handleCopySummary}
+                          className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all cursor-pointer"
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="w-4 h-4" />
+                              <span>Resumo Copiado! (Cole no WhatsApp ou Notas)</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-4 h-4" />
+                              <span>Copiar Resumo para Salvar</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                          <span>Trabalhar Outra Emoção</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
